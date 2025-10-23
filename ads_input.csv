@@ -1,0 +1,4 @@
+campaign_id,ad_id,date,impressions,clicks,conversions,spend,headline,body,landing_url
+camp_001,ad_001,2025-10-01,10000,120,8,50.00,"Old headline","Old body","https://example.com/landing"
+camp_001,ad_002,2025-10-01,8500,95,12,45.00,"Another headline","Different body","https://example.com/landing"
+camp_001,ad_003,2025-10-01,12000,80,5,55.00,"Third headline","More text","https://example.com/landing"

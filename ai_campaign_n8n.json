@@ -1,0 +1,136 @@
+{
+  "name": "Ad Campaign Automation",
+  "nodes": [
+    {
+      "parameters": {},
+      "id": "1",
+      "name": "Manual Trigger",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [250, 300]
+    },
+    {
+      "parameters": {
+        "functionCode": "const text = JSON.stringify(items[0].json || {});\nconst suspiciousPatterns = [\"@\", \"password\", \"ssn\", \"social security\", \"credit card\", \"bank account\", \"routing number\"];\nconst containsPII = suspiciousPatterns.some(p => text.toLowerCase().includes(p));\n\nif (containsPII) {\n  throw new Error('⚠️ Potential PII detected — workflow halted.');\n}\n\nreturn items;"
+      },
+      "id": "2",
+      "name": "PII Guardrail",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [500, 300]
+    },
+    {
+      "parameters": {
+        "model": "gpt-4o-mini",
+        "messages": [
+          {
+            "role": "system",
+            "content": "You are an expert ad performance analyst. Analyze campaign metrics and produce a strategic brief that identifies:\\n1. Key performance issues (low CTR, high CPC, poor conversion rates)\\n2. What's working well (top performers and why)\\n3. Specific recommendations for copy improvements\\n4. Audience targeting suggestions\\n5. Budget reallocation opportunities\\n\\nKeep your analysis concise, data-driven, and actionable. Output should be JSON-friendly with clear sections."
+          },
+          {
+            "role": "user",
+            "content": "{{$json}}"
+          }
+        ]
+      },
+      "id": "3",
+      "name": "Data Analyst Agent",
+      "type": "n8n-nodes-base.openAi",
+      "typeVersion": 1,
+      "position": [750, 300],
+      "credentials": {
+        "openAiApi": {
+          "id": "<YOUR_OPENAI_CREDENTIAL_ID>",
+          "name": "OpenAI API"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "model": "gpt-4o-mini",
+        "messages": [
+          {
+            "role": "system",
+            "content": "You are a senior ad copywriter specializing in high-converting digital ads. Given a campaign brief and performance data:\\n1. Generate 3 compelling headline variants (max 30 chars each)\\n2. Generate 3 body text variants (max 90 chars each)\\n3. Generate 2 CTA options (max 20 chars each)\\n\\nAll copy must:\\n- Be tailored to the target audience and landing page\\n- Address the pain points/opportunities in the brief\\n- Follow proven direct response principles\\n- Respect character limits strictly\\n\\nReturn JSON format:\\n{ 'headlines': ['...', '...', '...'], 'bodies': ['...', '...', '...'], 'ctas': ['...', '...'] }"
+          },
+          {
+            "role": "user",
+            "content": "{{$json}}"
+          }
+        ]
+      },
+      "id": "4",
+      "name": "Creative Agent",
+      "type": "n8n-nodes-base.openAi",
+      "typeVersion": 1,
+      "position": [1000, 300],
+      "credentials": {
+        "openAiApi": {
+          "id": "<YOUR_OPENAI_CREDENTIAL_ID>",
+          "name": "OpenAI API"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "functionCode": "const text = JSON.stringify(items[0].json || {});\nconst amounts = Array.from(text.matchAll(/\\$?([\\d,]+\\.?\\d*)/g), m => parseFloat(m[1].replace(/,/g, '')));\nconst max = Math.max(...amounts, 0);\nconst total = amounts.reduce((a, b) => a + b, 0);\n\nif (max > 10000 || total > 50000) {\n  throw new Error(`💸 Budget exceeds safe limits (max: $${max}, total: $${total})`);\n}\n\nreturn items;"
+      },
+      "id": "5",
+      "name": "Budget Guardrail",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [1250, 300]
+    },
+    {
+      "parameters": {
+        "model": "gpt-4o-mini",
+        "messages": [
+          {
+            "role": "system",
+            "content": "You are a performance marketing strategist. Given:\\n- Current campaign performance metrics\\n- Generated creative variations\\n- Historical data patterns\\n\\nYour task:\\n1. Score each creative variant based on likely performance\\n2. Select the top 2 variants for A/B testing\\n3. Recommend budget allocation changes\\n4. Suggest bid strategy adjustments\\n5. Identify A/B test parameters (traffic split, duration, success metrics)\\n\\nOutput a structured optimization plan with clear reasoning for each recommendation."
+          },
+          {
+            "role": "user",
+            "content": "{{$json}}"
+          }
+        ]
+      },
+      "id": "6",
+      "name": "Optimizer Agent",
+      "type": "n8n-nodes-base.openAi",
+      "typeVersion": 1,
+      "position": [1500, 300],
+      "credentials": {
+        "openAiApi": {
+          "id": "<YOUR_OPENAI_CREDENTIAL_ID>",
+          "name": "OpenAI API"
+        }
+      }
+    }
+  ],
+  "connections": {
+    "Read CSV File": {
+      "main": [[{ "node": "Parse CSV", "type": "main", "index": 0 }]]
+    },
+    "Parse CSV": {
+      "main": [[{ "node": "Calculate Metrics", "type": "main", "index": 0 }]]
+    },
+    "Calculate Metrics": {
+      "main": [
+        [{ "node": "Filter High Performers", "type": "main", "index": 0 }]
+      ]
+    },
+    "Filter High Performers": {
+      "main": [[{ "node": "Sort by Conversions", "type": "main", "index": 0 }]]
+    },
+    "Sort by Conversions": {
+      "main": [[{ "node": "Limit to Top 2", "type": "main", "index": 0 }]]
+    },
+    "Limit to Top 2": {
+      "main": [[{ "node": "Generate Ad Copy", "type": "main", "index": 0 }]]
+    },
+    "Generate Ad Copy": {
+      "main": [[{ "node": "Create Ad Campaign", "type": "main", "index": 0 }]]
+    }
+  }
+}
