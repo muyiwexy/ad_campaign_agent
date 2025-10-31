@@ -2,135 +2,577 @@
   "name": "Ad Campaign Automation",
   "nodes": [
     {
+      "parameters": {
+        "fileFormat": "csv",
+        "options": {}
+      },
+      "id": "1804cb85-d1ce-4473-9534-a0a7ca5ad7cc",
+      "name": "Parse CSV",
+      "type": "n8n-nodes-base.spreadsheetFile",
+      "position": [832, 736],
+      "typeVersion": 2
+    },
+    {
+      "parameters": {
+        "options": {
+          "delimiter": ","
+        }
+      },
+      "type": "n8n-nodes-base.convertToFile",
+      "typeVersion": 1.1,
+      "position": [608, 736],
+      "id": "aaedae10-eb77-436f-b9c2-953818abc494",
+      "name": "Convert to File"
+    },
+    {
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "mode": "list",
+          "value": "gpt-4.1-mini"
+        },
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
+      "typeVersion": 1.2,
+      "position": [1968, 704],
+      "id": "d6f3b245-8cf9-4085-82c8-4cd09f1d88cf",
+      "name": "OpenAI Chat Model",
+      "credentials": {
+        "openAiApi": {
+          "id": "aQwNTnjWl7PfgbE0",
+          "name": "OpenAi account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "={{ $('PII guardrail function').item.json.text }}",
+        "hasOutputParser": true,
+        "options": {
+          "systemMessage": "You are a helpful assistant        \"You are an expert ad performance analyst. Analyze campaign metrics and produce \"\n        \"a strategic brief that identifies:\\n\"\n        \"1. Key performance issues (low CTR, high CPC, poor conversion rates)\\n\"\n        \"2. What's working well (top performers and why)\\n\"\n        \"3. Specific recommendations for copy improvements\\n\"\n        \"4. Audience targeting suggestions\\n\"\n        \"5. Budget reallocation opportunities\\n\\n\"\n        \"Keep your analysis concise, data-driven, and actionable. \"\n        \"Output should be JSON-friendly with clear sections.\""
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 2.2,
+      "position": [1952, 480],
+      "id": "5373bbfc-a9ae-4036-ba44-eb45219ebce4",
+      "name": "Data Agent",
+      "alwaysOutputData": false
+    },
+    {
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "mode": "list",
+          "value": "gpt-4.1-mini"
+        },
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
+      "typeVersion": 1.2,
+      "position": [2320, 816],
+      "id": "424ca0fb-fc8f-4645-bb35-6a5e8587d012",
+      "name": "OpenAI Chat Model1",
+      "credentials": {
+        "openAiApi": {
+          "id": "aQwNTnjWl7PfgbE0",
+          "name": "OpenAi account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "mode": "list",
+          "value": "gpt-4.1-mini"
+        },
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
+      "typeVersion": 1.2,
+      "position": [3408, 960],
+      "id": "4cbd0924-e5fb-46e7-a661-88c19694a9af",
+      "name": "OpenAI Chat Model2",
+      "credentials": {
+        "openAiApi": {
+          "id": "aQwNTnjWl7PfgbE0",
+          "name": "OpenAi account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "14a2fb30-152d-42ac-bf64-aa79b0b5ae5e",
+              "name": "text",
+              "value": "= Performance Metrics: \n- Average CPC: ${{ $('Calculate Metrics').item.json.avg_cpc.round(2) }} \n- CTR:{{ $('Calculate Metrics').item.json.ctr.toLocaleString(undefined, {\n  style: \"percent\",\n  minimumFractionDigits: 2,\n  maximumFractionDigits: 2\n}) }} \n- Conversion Rate:{{ $('Calculate Metrics').item.json.conv_rate.toLocaleString(undefined, {\n  style: \"percent\",\n  minimumFractionDigits: 2,\n  maximumFractionDigits: 2\n}) }} \n- Total Budget Available: $5,000  \nCreative Variations: {{ $json.output.toJsonString() }}   \nCampaign Brief Context: {{ $('Data Agent').item.json.output.toJsonString().slice(0, 1000) }}  \nTasks: \n1. Score each creative variant (headlines + bodies + CTAs) \n2. Select top 2 combinations for A/B testing.\n3. Recommend budget split between variants.\n4. Suggest bid strategy for each variant.\n5. Define A/B test parameters (duration, traffic split, success criteria)",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [2656, 592],
+      "id": "3932df7b-449e-447b-b056-030ae1b322c1",
+      "name": "Edit Fields"
+    },
+    {
+      "parameters": {
+        "content": "## Budget guardrail",
+        "height": 80,
+        "width": 496
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [2688, 448],
+      "id": "26ab66b9-264d-4406-8e93-8c1ab8787bd0",
+      "name": "Sticky Note"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "14a2fb30-152d-42ac-bf64-aa79b0b5ae5e",
+              "name": "text",
+              "value": "=Analyze this campaign performance data and provide strategic recommendations:\nCampaign Summary:\n- Total rows analyzed: {{ $json.rows }} \n- Average CPC: ${{ $json.avg_cpc.round(2)}}\n- Average CTR: {{$json.ctr.toLocaleString(undefined, {\n  style: \"percent\",\n  minimumFractionDigits: 2,\n  maximumFractionDigits: 2\n}) }} \n- Average Conversion Rate: {{$json.conv_rate.toLocaleString(undefined, {\n  style: \"percent\",\n  minimumFractionDigits: 2,\n  maximumFractionDigits: 2\n}) }} \n- Total Spend: ${{$json.total_spend.round(2) }} \n- Total Conversions:  {{$json.total_conversions.round(2) }} \n- Top Performing Ads: {{ $json.top_performing_ads.join(', ') }}\n\nProvide a comprehensive brief with issues, opportunities, and recommendations.",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [1280, 736],
+      "id": "8645c10d-8dd6-45d0-ace0-7db9814e8e25",
+      "name": "Edit Fields1"
+    },
+    {
+      "parameters": {
+        "content": "## PII Leakage guardrail",
+        "height": 80,
+        "width": 496
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [1296, 912],
+      "id": "e0edd727-ebfa-497a-a987-9734e9a9804e",
+      "name": "Sticky Note1"
+    },
+    {
       "parameters": {},
-      "id": "1",
-      "name": "Manual Trigger",
       "type": "n8n-nodes-base.manualTrigger",
       "typeVersion": 1,
-      "position": [250, 300]
+      "position": [160, 736],
+      "id": "3a749dc4-f32c-40a0-aba8-5a8a74b1070d",
+      "name": "Execute workflow"
     },
     {
       "parameters": {
-        "functionCode": "const text = JSON.stringify(items[0].json || {});\nconst suspiciousPatterns = [\"@\", \"password\", \"ssn\", \"social security\", \"credit card\", \"bank account\", \"routing number\"];\nconst containsPII = suspiciousPatterns.some(p => text.toLowerCase().includes(p));\n\nif (containsPII) {\n  throw new Error('⚠️ Potential PII detected — workflow halted.');\n}\n\nreturn items;"
+        "jsCode": "return [\n  {\n    json: {\n      \"campaign_id\": \"camp_001\",\n      \"ad_id\": \"ad_001\",\n      \"date\": \"2025-10-01\",\n      \"impressions\": 10000,\n      \"clicks\": 120,\n      \"conversions\": 8,\n      \"spend\": 50.00,\n      \"headline\": \"Old headline\",\n      \"body\": \"Old body\",\n      \"landing_url\": \"https://example.com/landing\"\n    },\n  },\n  {\n    json: {\n      \"campaign_id\": \"camp_001\",\n      \"ad_id\": \"ad_002\",\n      \"date\": \"2025-10-01\",\n      \"impressions\": 8500,\n      \"clicks\": 95,\n      \"conversions\": 12,\n      \"spend\": 45.00,\n      \"headline\": \"Another headline\",\n      \"body\": \"Different body\",\n      \"landing_url\": \"https://example.com/landing\"\n    },\n  },\n  {\n    json: {\n      \"campaign_id\": \"camp_001\",\n      \"ad_id\": \"ad_003\",\n      \"date\": \"2025-10-01\",\n      \"impressions\": 12000,\n      \"clicks\": 80,\n      \"conversions\": 5,\n      \"spend\": 55.00,\n      \"headline\": \"Third headline\",\n      \"body\": \"More text\",\n      \"landing_url\": \"https://example.com/landing\"\n    },\n  }\n]\n"
       },
-      "id": "2",
-      "name": "PII Guardrail",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
-      "position": [500, 300]
+      "position": [384, 736],
+      "id": "aa563684-7a77-4d4a-82cd-fa07334d4b51",
+      "name": "JSON_ads_input"
     },
     {
       "parameters": {
-        "model": "gpt-4o-mini",
-        "messages": [
-          {
-            "role": "system",
-            "content": "You are an expert ad performance analyst. Analyze campaign metrics and produce a strategic brief that identifies:\\n1. Key performance issues (low CTR, high CPC, poor conversion rates)\\n2. What's working well (top performers and why)\\n3. Specific recommendations for copy improvements\\n4. Audience targeting suggestions\\n5. Budget reallocation opportunities\\n\\nKeep your analysis concise, data-driven, and actionable. Output should be JSON-friendly with clear sections."
-          },
-          {
-            "role": "user",
-            "content": "{{$json}}"
-          }
-        ]
+        "jsCode": "// Get all CSV rows\nconst items = $input.all();\nconst rows = items.length;\n\nif (rows === 0) {\n  return [{\n    json: {\n      campaign_id: \"\",\n      rows: 0,\n      avg_cpc: null,\n      ctr: null,\n      conv_rate: null,\n      top_performing_ads: [],\n      total_spend: 0,\n      total_conversions: 0\n    }\n  }];\n}\n  for (const data of items) {\n    const r = data.json;\n    const impressions = Number(r.impressions) || 0;\n    const clicks = Number(r.clicks)|| 0;\n    const spend = Number(r.spend) || 0;\n    const conversions = Number(r.conversions) || 0;\n\n    r.ctr = impressions ? clicks / impressions : 0.0;\n    r.cpc = clicks ? spend / clicks : NaN;\n    r.conv_rate = clicks ? conversions / clicks : 0.0;\n  }\n\n  // Extract summary stats\nconst campaign_id = items[0].json.campaign_id || \"unknown\";\n\n  const avg = (arr) => {\n    const clean = arr.filter(v => !isNaN(v));\n    return clean.length ? clean.reduce((a, b) => a + b, 0) / clean.length : null;\n  };\n\n  const avg_cpc = avg(items.map(r => r.json.cpc));\n  const ctr = avg(items.map(r => r.json.ctr));\n  const conv_rate = avg(items.map(r => r.json.conv_rate));\n\n  const total_spend = items.reduce((a, r) => a + (Number(r.json.spend) || 0), 0);\n  const total_conversions = items.reduce((a, r) => a + (Number(r.json.conversions) || 0), 0);\n\n  // Identify top performers\n  const top_ads = [...items]\n    .sort((a, b) => (Number(b.json.conversions) || 0) - (Number(a.json.conversions) || 0))\n    .slice(0, 5)\n    .map(r => String(r.json.ad_id));\n// Return summary\n\nreturn [{\n  json: {\n    campaign_id,\n    rows,\n    avg_cpc,\n    ctr,\n    conv_rate,\n    top_performing_ads:top_ads,\n    total_spend,\n    total_conversions\n  }\n\n}];"
       },
-      "id": "3",
-      "name": "Data Analyst Agent",
-      "type": "n8n-nodes-base.openAi",
+      "id": "d9779e2b-990b-45fc-a2f5-05bfc077709b",
+      "name": "Calculate Metrics",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [1056, 736]
+    },
+    {
+      "parameters": {
+        "jsCode": "\nconst input_data = $input.first().json.text || $input.first().json;\n\nconst text = input_data != null ? String(input_data) : \"\";\n\nconst suspicious_patterns = [\n    \"@\",\n    \"password\",\n    \"ssn\",\n    \"social security\",\n    \"credit card\",\n    \"bank account\",\n    \"routing number\"\n];\n\nconst text_lower = text.toLowerCase();\nconst contains_pii = suspicious_patterns.some(pattern => text_lower.includes(pattern));\n\nconst blocked_patterns = contains_pii ? suspicious_patterns : [];\n\nreturn {\n    json: {\n      text,\n        output_info: {\n            contains_pii: contains_pii,\n            blocked_patterns: blocked_patterns\n        },\n    }\n};"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [1504, 736],
+      "id": "4e6dea7c-2d45-409b-8933-f98cc174064d",
+      "name": "PII guardrail function"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "c948d1d9-066d-48e2-8721-5aed61d95d03",
+              "leftValue": "={{ $json.output_info.contains_pii }}",
+              "rightValue": "false",
+              "operator": {
+                "type": "boolean",
+                "operation": "false",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [1728, 736],
+      "id": "fd11292a-987f-419e-b4ba-9e0b4b51c9f1",
+      "name": "PIII guardrail condition"
+    },
+    {
+      "parameters": {
+        "errorMessage": "PII detected! Secure your data"
+      },
+      "type": "n8n-nodes-base.stopAndError",
       "typeVersion": 1,
-      "position": [750, 300],
-      "credentials": {
-        "openAiApi": {
-          "id": "<YOUR_OPENAI_CREDENTIAL_ID>",
-          "name": "OpenAI API"
-        }
-      }
+      "position": [2016, 880],
+      "id": "0c261453-109e-4ae6-a027-9eb872df64ef",
+      "name": "PII Detection stop"
     },
     {
       "parameters": {
-        "model": "gpt-4o-mini",
-        "messages": [
-          {
-            "role": "system",
-            "content": "You are a senior ad copywriter specializing in high-converting digital ads. Given a campaign brief and performance data:\\n1. Generate 3 compelling headline variants (max 30 chars each)\\n2. Generate 3 body text variants (max 90 chars each)\\n3. Generate 2 CTA options (max 20 chars each)\\n\\nAll copy must:\\n- Be tailored to the target audience and landing page\\n- Address the pain points/opportunities in the brief\\n- Follow proven direct response principles\\n- Respect character limits strictly\\n\\nReturn JSON format:\\n{ 'headlines': ['...', '...', '...'], 'bodies': ['...', '...', '...'], 'ctas': ['...', '...'] }"
-          },
-          {
-            "role": "user",
-            "content": "{{$json}}"
-          }
-        ]
+        "jsonSchemaExample": "{\n  \"headlines\": [\n    \"Save More, Shop Smarter\",\n    \"Limited Deals—Act Fast!\",\n    \"Unlock Exclusive Savings\"\n  ],\n  \"bodies\": [\n    \"Get the best value on top picks—hurry, these offers won’t last!\",\n    \"Smart deals for savvy shoppers—grab yours before they're gone.\",\n    \"Unlock unbeatable prices now. Shop and save before time runs out!\"\n  ],\n  \"ctas\": [\n    \"Claim My Savings\",\n    \"Shop Limited Deals\"\n  ]\n}\n"
       },
-      "id": "4",
+      "type": "@n8n/n8n-nodes-langchain.outputParserStructured",
+      "typeVersion": 1.3,
+      "position": [2448, 816],
+      "id": "e2000548-9088-41b7-8240-98b7e2e71c4f",
+      "name": "parse creative output in a format"
+    },
+    {
+      "parameters": {
+        "jsonSchemaExample": "{\n  \"campaign_overview\": {\n    \"total_rows\": 3,\n    \"average_cpc\": 0.53,\n    \"average_ctr\": 0.99,\n    \"average_conversion_rate\": 8.52,\n    \"total_spend\": 150,\n    \"total_conversions\": 25,\n    \"top_performers\": [\"ad_002\", \"ad_001\", \"ad_003\"]\n  },\n  \"key_performance_issues\": {\n    \"low_ctr\": \"Average CTR is below industry benchmarks (generally 2%+ for search and 0.9%+ for display). This indicates underperforming ad engagement.\",\n    \"room_for_conversion_improvement\": \"While conversion rate is reasonable, there is opportunity to increase total conversions by improving pre-click engagement (CTR).\",\n    \"limited_sample\": \"Small dataset (3 ads, 25 conversions) reduces confidence in optimization decisions—consider expanding.\"\n  },\n  \"strengths\": {\n    \"strong_top_ads\": \"All ads generated conversions, with ad_002 and ad_001 slightly outperforming (implied by listing order).\",\n    \"efficient_spend\": \"Average CPC is cost-effective ($0.53), indicating good cost control.\",\n    \"consistent_conversion\": \"Conversion rate of 8.52% is above average for many industries.\"\n  },\n  \"copy_recommendations\": [\n    \"Test more compelling calls-to-action, focusing on urgency or exclusivity (e.g. 'Get Yours Today', 'Limited Offer').\",\n    \"Emphasize specific value propositions or unique benefits more clearly in headlines and descriptions.\",\n    \"Use keywords in ad copy that closely match user intent to increase relevance and CTR.\",\n    \"A/B test different headline formats (questions, numbers, solution statements).\"\n  ],\n  \"audience_targeting_suggestions\": [\n    \"Analyze user segments from top converting ads and scale targeting for those segments.\",\n    \"Refine or expand audience targeting based on highest converting demographics/interests.\",\n    \"Consider Lookalike or Similar Audiences based on converters to boost relevance.\",\n    \"Exclude poorly performing placements or demographics identified in detailed reports.\"\n  ],\n  \"budget_reallocation_opportunities\": [\n    \"Allocate more budget to top performing ads (especially ad_002 and ad_001) to maximize conversions.\",\n    \"Pause or update lowest performing ad/creative if significant underperformance identified in sub-metrics.\",\n    \"Reserve a portion of budget (~15-20%) for testing new creative and targeting combinations.\"\n  ],\n  \"next_steps\": [\n    \"Deep-dive into ad-level metrics for richer insights.\",\n    \"Implement new creatives and CTA tests within two-week windows.\",\n    \"Expand audience research and segment tests based on current converters.\",\n    \"Review performance after 50+ conversions for more statistically robust optimization.\"\n  ]\n} "
+      },
+      "type": "@n8n/n8n-nodes-langchain.outputParserStructured",
+      "typeVersion": 1.3,
+      "position": [2096, 704],
+      "id": "bd672863-2a57-42e1-92c1-e937c480a6cd",
+      "name": "parse data output in a format"
+    },
+    {
+      "parameters": {
+        "jsCode": "\nlet text = $input.first().json.text.toLowerCase();\n// Extract dollar amounts using regex\nconst matches = text.replace(/,/g, '').match(/\\$?([\\d]+\\.?\\d*)/g) || [];\nconst amounts = matches.map(m => parseFloat(m.replace('$', '')));\n\nconst max_single = amounts.length > 0 ? Math.max(...amounts) : 0;\nconst total = amounts.length > 0 ? amounts.reduce((sum, val) => sum + val, 0) : 0;\n\nconst exceeds_limit = max_single > 10000 || total > 50000;\n\nreturn {\n  json: {\n    text,\n    max_single,\n    total,\n    exceeds_limit\n  }\n};"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [2880, 592],
+      "id": "f9eb5bed-303a-4978-90d4-230c299768b1",
+      "name": "Budget guard rail function"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "c948d1d9-066d-48e2-8721-5aed61d95d03",
+              "leftValue": "={{ $json.exceeds_limit }}",
+              "rightValue": "false",
+              "operator": {
+                "type": "boolean",
+                "operation": "false",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [3104, 592],
+      "id": "95e9f9cb-1a7a-44d3-a7b9-1cd50e72369b",
+      "name": "budget guardrail condition"
+    },
+    {
+      "parameters": {
+        "errorMessage": "Budget exceeded!"
+      },
+      "type": "n8n-nodes-base.stopAndError",
+      "typeVersion": 1,
+      "position": [3392, 432],
+      "id": "9122b044-cf10-4a60-abc6-5f414c8407bc",
+      "name": "Budget exceeded detection stop"
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=Campaign Brief:{{ $json.output }}\n\nLanding Page: https://example.com/landing\nBrand Voice: Friendly, benefit-driven, action-oriented\nTarget Audience: Budget-conscious shoppers looking for value\n\nGenerate 3 headline variants, 3 body text variants, and 2 CTA options.\nEnsure all copy addresses the issues and opportunities identified in the brief.",
+        "hasOutputParser": true,
+        "options": {
+          "systemMessage": "        \"You are a senior ad copywriter specializing in high-converting digital ads. \"\n        \"Given a campaign brief and performance data:\\n\\n\"\n        \"1. Generate 3 compelling headline variants (max 30 chars each)\\n\"\n        \"2. Generate 3 body text variants (max 90 chars each)\\n\"\n        \"3. Generate 2 CTA options (max 20 chars each)\\n\\n\"\n        \"All copy must:\\n\"\n        \"- Be tailored to the target audience and landing page\\n\"\n        \"- Address the pain points/opportunities in the brief\\n\"\n        \"- Follow proven direct response principles\\n\"\n        \"- Respect character limits strictly\\n\\n\"\n        \"Return JSON format:\\n\"\n        \"{\\n\"\n        \"  'headlines': ['...', '...', '...'],\\n\"\n        \"  'bodies': ['...', '...', '...'],\\n\"\n        \"  'ctas': ['...', '...']\\n\"\n        \"}\""
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 2.2,
+      "position": [2304, 592],
+      "id": "945ee8a7-c5f5-46f8-b832-7cba11f12a8d",
       "name": "Creative Agent",
-      "type": "n8n-nodes-base.openAi",
-      "typeVersion": 1,
-      "position": [1000, 300],
-      "credentials": {
-        "openAiApi": {
-          "id": "<YOUR_OPENAI_CREDENTIAL_ID>",
-          "name": "OpenAI API"
+      "alwaysOutputData": false
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "={{ $('Budget guard rail function').item.json.text }}",
+        "options": {
+          "systemMessage": "        \"You are a performance marketing strategist. Given:\\n\"\n        \"- Current campaign performance metrics\\n\"\n        \"- Generated creative variations\\n\"\n        \"- Historical data patterns\\n\\n\"\n        \"Your task:\\n\"\n        \"1. Score each creative variant based on likely performance\\n\"\n        \"2. Select the top 2 variants for A/B testing\\n\"\n        \"3. Recommend budget allocation changes\\n\"\n        \"4. Suggest bid strategy adjustments\\n\"\n        \"5. Identify A/B test parameters (traffic split, duration, success metrics)\\n\\n\"\n        \"Output a structured optimization plan with clear reasoning for each recommendation.\""
         }
-      }
-    },
-    {
-      "parameters": {
-        "functionCode": "const text = JSON.stringify(items[0].json || {});\nconst amounts = Array.from(text.matchAll(/\\$?([\\d,]+\\.?\\d*)/g), m => parseFloat(m[1].replace(/,/g, '')));\nconst max = Math.max(...amounts, 0);\nconst total = amounts.reduce((a, b) => a + b, 0);\n\nif (max > 10000 || total > 50000) {\n  throw new Error(`💸 Budget exceeds safe limits (max: $${max}, total: $${total})`);\n}\n\nreturn items;"
       },
-      "id": "5",
-      "name": "Budget Guardrail",
-      "type": "n8n-nodes-base.code",
-      "typeVersion": 2,
-      "position": [1250, 300]
-    },
-    {
-      "parameters": {
-        "model": "gpt-4o-mini",
-        "messages": [
-          {
-            "role": "system",
-            "content": "You are a performance marketing strategist. Given:\\n- Current campaign performance metrics\\n- Generated creative variations\\n- Historical data patterns\\n\\nYour task:\\n1. Score each creative variant based on likely performance\\n2. Select the top 2 variants for A/B testing\\n3. Recommend budget allocation changes\\n4. Suggest bid strategy adjustments\\n5. Identify A/B test parameters (traffic split, duration, success metrics)\\n\\nOutput a structured optimization plan with clear reasoning for each recommendation."
-          },
-          {
-            "role": "user",
-            "content": "{{$json}}"
-          }
-        ]
-      },
-      "id": "6",
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 2.2,
+      "position": [3328, 736],
+      "id": "1ca5a0b2-1410-4c13-9fd7-313fc34777b8",
       "name": "Optimizer Agent",
-      "type": "n8n-nodes-base.openAi",
-      "typeVersion": 1,
-      "position": [1500, 300],
-      "credentials": {
-        "openAiApi": {
-          "id": "<YOUR_OPENAI_CREDENTIAL_ID>",
-          "name": "OpenAI API"
-        }
-      }
+      "alwaysOutputData": false
     }
   ],
+  "pinData": {},
   "connections": {
-    "Read CSV File": {
-      "main": [[{ "node": "Parse CSV", "type": "main", "index": 0 }]]
-    },
     "Parse CSV": {
-      "main": [[{ "node": "Calculate Metrics", "type": "main", "index": 0 }]]
+      "main": [
+        [
+          {
+            "node": "Calculate Metrics",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Convert to File": {
+      "main": [
+        [
+          {
+            "node": "Parse CSV",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "OpenAI Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Data Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Data Agent": {
+      "main": [
+        [
+          {
+            "node": "Creative Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "OpenAI Chat Model1": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Creative Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "OpenAI Chat Model2": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Optimizer Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Edit Fields": {
+      "main": [
+        [
+          {
+            "node": "Budget guard rail function",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Edit Fields1": {
+      "main": [
+        [
+          {
+            "node": "PII guardrail function",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Execute workflow": {
+      "main": [
+        [
+          {
+            "node": "JSON_ads_input",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "JSON_ads_input": {
+      "main": [
+        [
+          {
+            "node": "Convert to File",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
     },
     "Calculate Metrics": {
       "main": [
-        [{ "node": "Filter High Performers", "type": "main", "index": 0 }]
+        [
+          {
+            "node": "Edit Fields1",
+            "type": "main",
+            "index": 0
+          }
+        ]
       ]
     },
-    "Filter High Performers": {
-      "main": [[{ "node": "Sort by Conversions", "type": "main", "index": 0 }]]
+    "PII guardrail function": {
+      "main": [
+        [
+          {
+            "node": "PIII guardrail condition",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
     },
-    "Sort by Conversions": {
-      "main": [[{ "node": "Limit to Top 2", "type": "main", "index": 0 }]]
+    "PIII guardrail condition": {
+      "main": [
+        [
+          {
+            "node": "Data Agent",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "PII Detection stop",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
     },
-    "Limit to Top 2": {
-      "main": [[{ "node": "Generate Ad Copy", "type": "main", "index": 0 }]]
+    "parse creative output in a format": {
+      "ai_outputParser": [
+        [
+          {
+            "node": "Creative Agent",
+            "type": "ai_outputParser",
+            "index": 0
+          }
+        ]
+      ]
     },
-    "Generate Ad Copy": {
-      "main": [[{ "node": "Create Ad Campaign", "type": "main", "index": 0 }]]
+    "parse data output in a format": {
+      "ai_outputParser": [
+        [
+          {
+            "node": "Data Agent",
+            "type": "ai_outputParser",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Budget guard rail function": {
+      "main": [
+        [
+          {
+            "node": "budget guardrail condition",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "budget guardrail condition": {
+      "main": [
+        [
+          {
+            "node": "Optimizer Agent",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Budget exceeded detection stop",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Creative Agent": {
+      "main": [
+        [
+          {
+            "node": "Edit Fields",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
     }
-  }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "versionId": "62ee06c9-762c-460f-a699-a4359cd70fdf",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "8b33d0b81a0273b7081f05fde0853472a126473d53f93528e1fe9d093b3706ab"
+  },
+  "id": "LHqNiAoxHtReobGB",
+  "tags": []
 }
